@@ -104,3 +104,50 @@ Python **dinamik**, lekin **kuchli** tiplangan: `"1" + 1` xato beradi. JavaScrip
 - **Kutubxona**: chaqirib ishlatiladigan tayyor kod (masalan, `requests`, `bcrypt`). Boshqaruv sizda.
 - **Freymvork**: ilova "skeleti", u sizning kodingizni o'zi chaqiradi (*Inversion of Control*). Masalan, FastAPI endpoint funksiyangizni HTTP so'rov kelganda chaqiradi.
 - Bu loyihada bog'liqliklar `pyproject.toml` da, virtual muhit esa `.venv` da. `pip install -e ".[dev]"` buyrug'i pytest va ruff'ni o'rnatadi.
+
+### 5. Mini-tadqiqot: onlayn do'kon backend'i uchun platforma tanlash
+
+**Tanlov: Python (FastAPI + SQLAlchemy + PostgreSQL)**
+
+**Loyiha talablari.** Onlayn do'kon backend'i quyidagilarni bajaradi:
+- mahsulotlar katalogi, savat va buyurtmalar;
+- foydalanuvchi autentifikatsiyasi (JWT);
+- rasm yuklash;
+- buyurtmadan keyin fonda email yuborish.
+
+Kutilayotgan yuklama o'rtacha: soniyasiga yuzlab so'rov. Jamoa kichik, 1–3 dasturchi.
+
+**Nega Python:**
+
+1. **Ishlab chiqish tezligi.** Python kodi Java/C# ga nisbatan qisqa. Kichik jamoa uchun bozorga chiqish tezligi bu yerda xom ishlash tezligidan muhimroq.
+2. **FastAPI** — zamonaviy asinxron freymvork:
+   - type hints asosida avtomatik validatsiya (Pydantic);
+   - Swagger/OpenAPI hujjati avtomatik yaratiladi;
+   - `async/await` I/O bilan bog'liq ishlarda (DB, tashqi API) yuqori samaradorlik beradi.
+
+   Do'kon backend'i asosan **I/O-bound**: vaqtining ko'p qismi bazani va tarmoqni kutish bilan o'tadi. Shuning uchun Python'ning CPU tezligi bu yerda hal qiluvchi emas.
+3. **Ekotizim.** Kerakli kutubxonalarning hammasi PyPI'da bor:
+   - SQLAlchemy (ORM) + Alembic (migratsiya);
+   - `python-jose`/PyJWT, `passlib`/`bcrypt` (autentifikatsiya va xavfsizlik);
+   - Pillow (rasmni qayta ishlash), Celery/RQ (fon vazifalari);
+   - pytest (test), Docker uchun rasmiy `python:3.12-slim` image.
+4. **Kelajakdagi imkoniyatlar.** Tavsiya tizimi, narx tahlili kabi ML va ma'lumot tahlili vazifalari ham Python'da (pandas, scikit-learn) eng qulay. Ular bitta tilda qoladi.
+5. **O'rganish va bozor.** Python o'rganish uchun oson, hujjatlari boy va jamoasi katta. Mahalliy bozorda ham Python backend dasturchilarga talab yuqori.
+
+**Muqobillar bilan solishtirish:**
+
+| Mezon | Python (FastAPI) | JVM (Spring Boot) | .NET (ASP.NET Core) |
+|-------|------------------|-------------------|---------------------|
+| Ishlab chiqish tezligi | ⭐⭐⭐ | ⭐⭐ | ⭐⭐ |
+| Xom ishlash tezligi | ⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐ |
+| Kod hajmi | Kam | Ko'p | O'rtacha |
+| Enterprise vositalari | O'rtacha | Juda kuchli | Juda kuchli |
+| ML/ma'lumot integratsiyasi | Eng yaxshi | Cheklangan | Cheklangan |
+| Ko'p oqimlilik (CPU) | GIL cheklovi | Kuchli | Kuchli |
+
+**Kamchiliklar va ularni yumshatish:**
+- **GIL va CPU tezligi.** CPU-og'ir vazifalar (rasm siqish) uchun `multiprocessing` yoki fon worker'lari (Celery) ishlatiladi. Gorizontal masshtablash ham mumkin: Docker'da bir nechta uvicorn worker.
+- **Dinamik tiplash xatolari.** Bu xavf type hints, mypy, Pydantic validatsiya va pytest testlari bilan kamaytiriladi.
+- **Juda yuqori yuklama.** Soniyasiga o'n minglab so'rovda Java yoki .NET afzalroq bo'lishi mumkin. Lekin bu loyiha miqyosida bunday ehtiyoj yo'q. Kerak bo'lsa, og'ir qismni alohida mikroxizmatga ajratish mumkin.
+
+**Xulosa.** Kichik jamoa, I/O-bound yuklama va tez rivojlanish talab qilinadigan onlayn do'kon uchun **Python + FastAPI** eng maqbul tanlov: kam kod bilan tez natija beradi, ekotizimi to'liq. Asosiy kamchiligi (CPU tezligi) esa arxitektura yo'li bilan hal qilinadi. Shu sababli kursning keyingi topshiriqlari (6–15) ham shu platformada bajariladi.
