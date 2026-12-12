@@ -6,6 +6,8 @@ import pytest
 from bookhub.domain.accounts.models import User
 from bookhub.domain.catalog.errors import BookNotFoundError
 from bookhub.domain.catalog.models import Author, Book
+from bookhub.domain.events.bus import EventBus
+from bookhub.domain.events.models import BookPurchased, CheckoutCompleted
 from bookhub.domain.payments.errors import PaymentDeclinedError
 from bookhub.domain.payments.methods import CardPayment, WalletPayment
 from bookhub.domain.pricing.discounts import DiscountCalculator, default_discount_policies
@@ -23,6 +25,7 @@ from bookhub.infrastructure.repositories.in_memory import (
     InMemoryUserRepository,
 )
 from bookhub.services.checkout_service import CheckoutService
+from bookhub.services.subscribers.invoice_email import InvoiceEmailSubscriber
 
 
 @pytest.fixture
@@ -48,9 +51,14 @@ def notifier() -> InMemoryNotifier:
 
 
 @pytest.fixture
-def service(
-    books: InMemoryBookRepository, reader: User, notifier: InMemoryNotifier
-) -> CheckoutService:
+def event_bus(notifier: InMemoryNotifier) -> EventBus:
+    bus = EventBus()
+    bus.subscribe(CheckoutCompleted, InvoiceEmailSubscriber(PlainTextInvoiceRenderer(), notifier))
+    return bus
+
+
+@pytest.fixture
+def service(books: InMemoryBookRepository, reader: User, event_bus: EventBus) -> CheckoutService:
     users = InMemoryUserRepository()
     users.add(reader)
     return CheckoutService(
@@ -58,8 +66,7 @@ def service(
         users=users,
         purchases=InMemoryPurchaseRepository(),
         discounts=DiscountCalculator(default_discount_policies()),
-        invoice_renderer=PlainTextInvoiceRenderer(),
-        notifier=notifier,
+        events=event_bus,
     )
 
 
@@ -183,3 +190,14 @@ def test_declined_payment_records_nothing_and_sends_nothing(
 
     assert notifier.sent == []
     service.checkout(reader.id, ids_of(books, "Nido"), WalletPayment(reader.wallet))
+
+
+def test_book_purchased_event_is_published_for_each_book(
+    service: CheckoutService, books: InMemoryBookRepository, reader: User, event_bus: EventBus
+) -> None:
+    published: list[BookPurchased] = []
+    event_bus.subscribe(BookPurchased, published.append)
+
+    service.checkout(reader.id, ids_of(books, "Nido", "Oltin devor"), WalletPayment(reader.wallet))
+
+    assert sorted(event.book_title for event in published) == ["Nido", "Oltin devor"]

@@ -8,10 +8,9 @@ from bookhub.domain.accounts.repositories import UserRepository
 from bookhub.domain.catalog.errors import BookNotFoundError
 from bookhub.domain.catalog.models import Book
 from bookhub.domain.catalog.repositories import BookRepository
+from bookhub.domain.events.bus import EventPublisher
+from bookhub.domain.events.models import BookPurchased, CheckoutCompleted
 from bookhub.domain.invoices.models import Invoice
-from bookhub.domain.invoices.renderer import InvoiceRenderer
-from bookhub.domain.notifications.models import Notification
-from bookhub.domain.notifications.notifier import Notifier
 from bookhub.domain.payments.methods import PaymentMethod
 from bookhub.domain.payments.receipts import PaymentReceipt
 from bookhub.domain.pricing.discounts import AppliedDiscount, DiscountCalculator, DiscountContext
@@ -36,15 +35,13 @@ class CheckoutService:
         users: UserRepository,
         purchases: PurchaseRepository,
         discounts: DiscountCalculator,
-        invoice_renderer: InvoiceRenderer,
-        notifier: Notifier,
+        events: EventPublisher,
     ) -> None:
         self._books = books
         self._users = users
         self._purchases = purchases
         self._discounts = discounts
-        self._invoice_renderer = invoice_renderer
-        self._notifier = notifier
+        self._events = events
 
     def checkout(
         self,
@@ -59,7 +56,7 @@ class CheckoutService:
 
         receipt = payment_method.pay(invoice.total)
         purchases = self._record_purchases(user_id, books, receipt)
-        self._send_invoice(user, invoice)
+        self._publish_events(user, books, invoice)
         return CheckoutResult(invoice=invoice, receipt=receipt, purchases=purchases)
 
     def _get_user(self, user_id: UUID) -> User:
@@ -103,11 +100,13 @@ class CheckoutService:
             self._purchases.add(purchase)
         return purchases
 
-    def _send_invoice(self, user: User, invoice: Invoice) -> None:
-        self._notifier.send(
-            Notification(
-                recipient=user.email,
-                subject=f"BookHub invoice {invoice.number}",
-                body=self._invoice_renderer.render(invoice),
+    def _publish_events(self, user: User, books: list[Book], invoice: Invoice) -> None:
+        for book in books:
+            self._events.publish(
+                BookPurchased(
+                    user_id=user.id, book_id=book.id, book_title=book.title, price=book.price
+                )
             )
+        self._events.publish(
+            CheckoutCompleted(user_id=user.id, customer_email=user.email, invoice=invoice)
         )
