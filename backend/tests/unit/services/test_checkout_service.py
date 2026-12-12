@@ -10,6 +10,7 @@ from bookhub.domain.events.bus import EventBus
 from bookhub.domain.events.models import BookPurchased, CheckoutCompleted
 from bookhub.domain.payments.errors import PaymentDeclinedError
 from bookhub.domain.payments.methods import CardPayment, WalletPayment
+from bookhub.domain.pricing.access import SEVEN_DAY_RENTAL
 from bookhub.domain.pricing.discounts import DiscountCalculator, default_discount_policies
 from bookhub.domain.purchases.errors import (
     BookAlreadyOwnedError,
@@ -201,3 +202,31 @@ def test_book_purchased_event_is_published_for_each_book(
     service.checkout(reader.id, ids_of(books, "Nido", "Oltin devor"), WalletPayment(reader.wallet))
 
     assert sorted(event.book_title for event in published) == ["Nido", "Oltin devor"]
+
+
+def test_rental_is_cheaper_and_expires(
+    service: CheckoutService, books: InMemoryBookRepository, reader: User
+) -> None:
+    service.checkout(reader.id, ids_of(books, "Nido"), WalletPayment(reader.wallet))
+
+    result = service.checkout(
+        reader.id,
+        ids_of(books, "Ruhlar isyoni"),
+        WalletPayment(reader.wallet),
+        access_plan=SEVEN_DAY_RENTAL,
+    )
+
+    [rental] = result.purchases
+    assert rental.price == Money.of(9_000)
+    assert rental.expires_at is not None
+    assert result.invoice.lines[0].description == "Ruhlar isyoni (7-day rental)"
+
+
+def test_rented_book_cannot_be_rented_again_while_active(
+    service: CheckoutService, books: InMemoryBookRepository, reader: User
+) -> None:
+    nido = ids_of(books, "Nido")
+    service.checkout(reader.id, nido, WalletPayment(reader.wallet), access_plan=SEVEN_DAY_RENTAL)
+
+    with pytest.raises(BookAlreadyOwnedError):
+        service.checkout(reader.id, nido, WalletPayment(reader.wallet))

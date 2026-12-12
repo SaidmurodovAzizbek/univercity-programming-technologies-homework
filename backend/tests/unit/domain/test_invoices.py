@@ -1,7 +1,6 @@
 from datetime import UTC, datetime
 
 from bookhub.domain.accounts.models import User
-from bookhub.domain.catalog.models import Author, Book
 from bookhub.domain.invoices.models import Invoice, InvoiceLine
 from bookhub.domain.pricing.discounts import AppliedDiscount
 from bookhub.domain.shared.money import Money
@@ -27,11 +26,10 @@ def test_totals_are_calculated_from_lines_and_discount() -> None:
     assert invoice.total == Money.of(27_000)
 
 
-def test_issue_builds_lines_from_books() -> None:
+def test_issue_copies_customer_and_lines() -> None:
     customer = User(email="ali@bookhub.uz", full_name="Ali Valiyev")
-    book = Book(title="Nido", price=Money.of(10_000), authors=[Author("Erkin Vohidov")])
 
-    invoice = Invoice.issue(customer, [book], discount=None)
+    invoice = Invoice.issue(customer, [InvoiceLine("Nido", Money.of(10_000))], discount=None)
 
     assert invoice.lines == (InvoiceLine("Nido", Money.of(10_000)),)
     assert invoice.number.startswith("INV-")

@@ -7,7 +7,6 @@ from functools import reduce
 from uuid import uuid4
 
 from bookhub.domain.accounts.models import User
-from bookhub.domain.catalog.models import Book
 from bookhub.domain.pricing.discounts import AppliedDiscount
 from bookhub.domain.shared.money import Money
 
@@ -33,12 +32,12 @@ class Invoice:
 
     @classmethod
     def issue(
-        cls, customer: User, books: Iterable[Book], discount: AppliedDiscount | None
+        cls, customer: User, lines: Iterable[InvoiceLine], discount: AppliedDiscount | None
     ) -> Invoice:
         return cls(
             customer_name=customer.full_name,
             customer_email=customer.email,
-            lines=tuple(InvoiceLine(book.title, book.price) for book in books),
+            lines=tuple(lines),
             discount=discount,
         )
 
