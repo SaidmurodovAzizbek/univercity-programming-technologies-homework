@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import Select, exists, or_, select
+from sqlalchemy import Select, exists, or_, select, text
 from sqlalchemy.orm import Session, contains_eager, selectinload
 
 from bookhub.domain.accounts.models import User
@@ -55,6 +55,11 @@ class SqlAlchemyBookRepository:
 
     def list_all(self) -> list[Book]:
         statement = select(BookRecord).options(*BOOK_LOADING_OPTIONS).order_by(BookRecord.title)
+        return [book_to_domain(record) for record in self._session.scalars(statement)]
+
+    def search_by_title(self, query: str) -> list[Book]:
+        sql = f"SELECT * FROM books WHERE title LIKE '%{query}%' ORDER BY title"
+        statement = select(BookRecord).from_statement(text(sql)).options(*BOOK_LOADING_OPTIONS)
         return [book_to_domain(record) for record in self._session.scalars(statement)]
 
     def _author_record(self, author: Author) -> AuthorRecord:

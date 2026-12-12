@@ -19,6 +19,13 @@ class InMemoryBookRepository:
     def list_all(self) -> list[Book]:
         return list(self._books.values())
 
+    def search_by_title(self, query: str) -> list[Book]:
+        needle = query.strip().casefold()
+        return sorted(
+            (book for book in self._books.values() if needle in book.title.casefold()),
+            key=lambda book: book.title,
+        )
+
 
 class InMemoryUserRepository:
     def __init__(self) -> None:

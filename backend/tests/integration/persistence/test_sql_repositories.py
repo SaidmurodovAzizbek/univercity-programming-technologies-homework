@@ -146,3 +146,11 @@ def test_checkout_service_works_with_sql_repositories(session: Session) -> None:
     assert result.invoice.total == Money.of(10_500)
     assert purchases.has_active_access(user.id, book.id, datetime.now(UTC))
     assert users.get(user.id).wallet.balance == Money.of(89_500)
+
+
+def test_search_by_title_finds_matching_books(session: Session) -> None:
+    books = SqlAlchemyBookRepository(session)
+    books.add(make_book("O'tkan kunlar", Author("Abdulla Qodiriy")))
+    books.add(make_book("Kecha va kunduz", Author("Cho'lpon")))
+
+    assert [book.title for book in books.search_by_title("kunduz")] == ["Kecha va kunduz"]
