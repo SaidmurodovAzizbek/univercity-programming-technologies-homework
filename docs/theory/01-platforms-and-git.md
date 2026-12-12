@@ -161,3 +161,92 @@ Kutilayotgan yuklama o'rtacha: soniyasiga yuzlab so'rov. Jamoa kichik, 1–3 das
 - **Juda yuqori yuklama.** Soniyasiga o'n minglab so'rovda Java yoki .NET afzalroq bo'lishi mumkin. Lekin bu loyiha miqyosida bunday ehtiyoj yo'q. Kerak bo'lsa, og'ir qismni alohida mikroxizmatga ajratish mumkin.
 
 **Xulosa.** Kichik jamoa, I/O-bound yuklama va tez rivojlanish talab qilinadigan onlayn kutubxona uchun **Python + FastAPI** eng maqbul tanlov: kam kod bilan tez natija beradi, ekotizimi to'liq. Asosiy kamchiligi (CPU tezligi) esa arxitektura yo'li bilan hal qilinadi.
+
+---
+
+## B. Amaliy qism
+
+### Vazifa 1 (Asosiy): platforma va IDE
+
+| Vosita | Versiya |
+|--------|---------|
+| Python | 3.12.8 |
+| Git | 2.54.0 |
+| FastAPI | 0.168.0 |
+| pytest | 9.2.0 |
+| ruff | 0.17.7 |
+| IDE | VS Code / PyCharm *(skrinshotga qarang)* |
+
+![Python va Git versiyalari](../screenshots/01-versions.png)
+![IDE](../screenshots/01-ide.png)
+
+### Vazifa 2 (O'rta): Git sozlamalari va GitHub repozitoriy
+
+```bash
+git config --global user.name  "SaidmurodovAzizbek"
+git config --global user.email "<email>"
+ssh-keygen -t ed25519 -C "<email>"
+ssh -T git@github.com
+```
+
+`~/.ssh/id_ed25519.pub` kaliti GitHub → Settings → SSH and GPG keys bo'limiga qo'shilgan.
+Repozitoriyda `README.md`, `.gitignore` (Python, macOS, IDE) va `LICENSE` (MIT) fayllari bor.
+
+![SSH tekshiruvi](../screenshots/01-ssh.png)
+
+### Vazifa 3 (Murakkab): struktura, branch'lar va Pull Request'lar
+
+```
+.
+├── backend/
+│   ├── src/bookhub/
+│   │   ├── api/routes/health.py
+│   │   ├── api/router.py
+│   │   ├── core/config.py
+│   │   └── main.py
+│   ├── tests/api/test_health.py
+│   ├── .env.example
+│   └── pyproject.toml
+├── docs/
+│   ├── roadmap.md
+│   ├── theory/
+│   └── screenshots/
+├── README.md  .gitignore  LICENSE
+```
+
+Backend ishga tushadi: `GET /api/v1/health` → `{"status": "ok", ...}`. Swagger `/docs` manzilida ochiladi.
+
+**Branch'lar:**
+
+| Branch | Mazmuni |
+|--------|---------|
+| `main` | Barqaror holat |
+| `develop` | Ishchi branch |
+| `feature/repository-setup` | LICENSE, ignore qoidalari, README, loyiha rejasi |
+| `feature/backend-skeleton` | FastAPI ilova, sozlamalar, `/health`, testlar |
+| `feature/theory-platforms-and-git` | Shu hisobot |
+
+Har bir feature branch `develop`ga alohida **Pull Request** orqali qo'shilgan. Keyin `develop` → `main`.
+
+**Commit'lar** Conventional Commits formatida:
+```
+chore: add MIT license and editor ignore rules
+docs: describe BookHub project in README
+docs: add development roadmap and architecture principles
+chore(backend): add project configuration and environment template
+feat(core): add environment-based settings and application factory
+feat(api): add versioned API router with health check endpoint
+test(api): cover health check endpoint
+docs(theory): answer questions on paradigms, runtimes, typing and ecosystems
+docs(theory): justify Python and FastAPI for the online library backend
+docs(theory): add practical part report for platforms and git
+```
+
+![Pull Request'lar](../screenshots/01-pull-requests.png)
+![Commit tarixi](../screenshots/01-git-log.png)
+
+## C. Topshiriladigan natija
+
+- GitHub repozitoriy: https://github.com/SaidmurodovAzizbek/univercity-programming-technologies-homework
+- Muhit skrinshotlari: `docs/screenshots/01-*.png`
+- Commit tarixi: `git log --oneline --graph --all`
