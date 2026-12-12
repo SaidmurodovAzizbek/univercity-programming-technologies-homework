@@ -11,6 +11,7 @@ from bookhub.infrastructure.repositories.in_memory import (
     InMemoryPurchaseRepository,
     InMemoryUserRepository,
 )
+from bookhub.infrastructure.security.argon2_hasher import Argon2PasswordHasher
 from bookhub.services.account_service import AccountService
 from bookhub.services.checkout_service import CheckoutService
 from bookhub.services.subscribers.audit_trail import AuditTrail
@@ -44,8 +45,8 @@ def main() -> None:
         books.add(book)
         cart.append(book.id)
 
-    accounts = AccountService(users)
-    reader = accounts.register("reader@bookhub.uz", "Ali Valiyev")
+    accounts = AccountService(users, Argon2PasswordHasher())
+    reader = accounts.register("reader@bookhub.uz", "Ali Valiyev", "Kitobxon2026")
     accounts.top_up_wallet(reader.id, Money.of(100_000))
 
     result = checkout.checkout(reader.id, cart, WalletPayment(reader.wallet))

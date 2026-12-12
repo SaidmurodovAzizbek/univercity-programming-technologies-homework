@@ -4,6 +4,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from bookhub.domain.accounts.security import PasswordHasher
 from bookhub.domain.catalog.editions import AudioEdition, EpubEdition, PdfEdition
 from bookhub.domain.catalog.models import Author, Book, Genre
 from bookhub.domain.events.bus import EventBus
@@ -17,8 +18,11 @@ from bookhub.infrastructure.persistence.repositories import (
     SqlAlchemyPurchaseRepository,
     SqlAlchemyUserRepository,
 )
+from bookhub.infrastructure.security.argon2_hasher import Argon2PasswordHasher
 from bookhub.services.account_service import AccountService
 from bookhub.services.checkout_service import CheckoutService
+
+SEED_PASSWORD = "Kitobxon2026"
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,7 +32,7 @@ class SeedSummary:
     purchases: int
 
 
-def seed_database(session: Session) -> SeedSummary | None:
+def seed_database(session: Session, hasher: PasswordHasher | None = None) -> SeedSummary | None:
     if session.scalar(select(func.count()).select_from(BookRecord)):
         return None
 
@@ -39,11 +43,11 @@ def seed_database(session: Session) -> SeedSummary | None:
     for book in catalog:
         books.add(book)
 
-    accounts = AccountService(users)
+    accounts = AccountService(users, hasher or Argon2PasswordHasher())
     readers = [
-        accounts.register("aziz@bookhub.uz", "Aziz Karimov"),
-        accounts.register("malika@bookhub.uz", "Malika Rahimova"),
-        accounts.register("javlon@bookhub.uz", "Javlon Toshmatov"),
+        accounts.register("aziz@bookhub.uz", "Aziz Karimov", SEED_PASSWORD),
+        accounts.register("malika@bookhub.uz", "Malika Rahimova", SEED_PASSWORD),
+        accounts.register("javlon@bookhub.uz", "Javlon Toshmatov", SEED_PASSWORD),
     ]
     for reader in readers:
         accounts.top_up_wallet(reader.id, Money.of(200_000))

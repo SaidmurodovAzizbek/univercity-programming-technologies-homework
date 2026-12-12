@@ -36,7 +36,12 @@ def make_book(title: str = "O'tkan kunlar", author: Author | None = None) -> Boo
 
 
 def make_user(session: Session) -> User:
-    user = User(email="Aziz@BookHub.uz", full_name="Aziz Karimov", role=Role.ADMIN)
+    user = User(
+        email="Aziz@BookHub.uz",
+        full_name="Aziz Karimov",
+        role=Role.ADMIN,
+        password_hash="$argon2id$v=19$m=8192,t=1,p=1$c2FsdA$aGFzaA",
+    )
     user.wallet.top_up(Money.of(100_000))
     SqlAlchemyUserRepository(session).add(user)
     return user
@@ -92,6 +97,7 @@ def test_user_is_found_by_email_and_wallet_is_saved(session: Session) -> None:
     loaded = users.get_by_email(" aziz@bookhub.uz ")
     assert loaded is not None
     assert loaded.role is Role.ADMIN
+    assert loaded.password_hash == user.password_hash
     assert loaded.wallet.balance == Money.of(60_000)
 
 

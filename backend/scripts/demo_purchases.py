@@ -14,6 +14,7 @@ from bookhub.infrastructure.repositories.in_memory import (
     InMemoryPurchaseRepository,
     InMemoryUserRepository,
 )
+from bookhub.infrastructure.security.argon2_hasher import Argon2PasswordHasher
 from bookhub.services.account_service import AccountService
 from bookhub.services.catalog_service import CatalogService
 from bookhub.services.purchase_service import PurchaseService
@@ -23,7 +24,7 @@ def main() -> None:
     books = InMemoryBookRepository()
     users = InMemoryUserRepository()
     catalog = CatalogService(books)
-    accounts = AccountService(users)
+    accounts = AccountService(users, Argon2PasswordHasher())
     purchases = PurchaseService(books, users, InMemoryPurchaseRepository())
 
     author = Author("Erkin Vohidov")
@@ -33,7 +34,7 @@ def main() -> None:
         for title, price in titles_and_prices
     ]
 
-    reader = accounts.register("reader@bookhub.uz", "Ali Valiyev")
+    reader = accounts.register("reader@bookhub.uz", "Ali Valiyev", "Kitobxon2026")
     accounts.top_up_wallet(reader.id, Money.of(50_000))
 
     payment_methods: list[PaymentMethod] = [

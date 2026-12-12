@@ -40,6 +40,7 @@ class User(Entity):
     full_name: str
     role: Role = Role.USER
     wallet: Wallet = field(default_factory=Wallet, repr=False)
+    password_hash: str | None = field(default=None, repr=False)
     id: UUID = field(default_factory=uuid4)
 
     def __post_init__(self) -> None:
@@ -52,3 +53,7 @@ class User(Entity):
     @property
     def is_admin(self) -> bool:
         return self.role is Role.ADMIN
+
+    @property
+    def has_password(self) -> bool:
+        return self.password_hash is not None

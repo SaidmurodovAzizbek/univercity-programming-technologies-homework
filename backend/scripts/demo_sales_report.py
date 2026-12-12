@@ -11,6 +11,7 @@ from bookhub.infrastructure.repositories.in_memory import (
     InMemoryPurchaseRepository,
     InMemoryUserRepository,
 )
+from bookhub.infrastructure.security.argon2_hasher import Argon2PasswordHasher
 from bookhub.services.account_service import AccountService
 from bookhub.services.checkout_service import CheckoutService
 
@@ -26,7 +27,7 @@ def main() -> None:
         discounts=DiscountCalculator([]),
         events=EventBus(),
     )
-    accounts = AccountService(users)
+    accounts = AccountService(users, Argon2PasswordHasher())
 
     author = Author("Erkin Vohidov")
     catalog = [
@@ -37,7 +38,7 @@ def main() -> None:
         books.add(book)
 
     for index, owned_titles in enumerate([3, 2, 1], start=1):
-        reader = accounts.register(f"reader{index}@bookhub.uz", f"O'quvchi {index}")
+        reader = accounts.register(f"reader{index}@bookhub.uz", f"O'quvchi {index}", "Kitobxon2026")
         accounts.top_up_wallet(reader.id, Money.of(100_000))
         cart = [book.id for book in catalog[:owned_titles]]
         checkout.checkout(reader.id, cart, WalletPayment(reader.wallet))
