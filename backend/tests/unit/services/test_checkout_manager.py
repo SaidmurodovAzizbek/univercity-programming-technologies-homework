@@ -6,6 +6,7 @@ from bookhub.domain.accounts.models import User
 from bookhub.domain.catalog.models import Author, Book
 from bookhub.domain.purchases.errors import BookAlreadyOwnedError, FreeBookPurchaseError
 from bookhub.domain.shared.money import Money
+from bookhub.infrastructure.notifications.in_memory import InMemoryNotifier
 from bookhub.infrastructure.repositories.in_memory import (
     InMemoryBookRepository,
     InMemoryPurchaseRepository,
@@ -32,10 +33,17 @@ def reader() -> User:
 
 
 @pytest.fixture
-def manager(books: InMemoryBookRepository, reader: User) -> CheckoutManager:
+def notifier() -> InMemoryNotifier:
+    return InMemoryNotifier()
+
+
+@pytest.fixture
+def manager(
+    books: InMemoryBookRepository, reader: User, notifier: InMemoryNotifier
+) -> CheckoutManager:
     users = InMemoryUserRepository()
     users.add(reader)
-    return CheckoutManager(books, users, InMemoryPurchaseRepository())
+    return CheckoutManager(books, users, InMemoryPurchaseRepository(), notifier=notifier)
 
 
 def book_id(books: InMemoryBookRepository, title: str) -> UUID:
@@ -45,9 +53,7 @@ def book_id(books: InMemoryBookRepository, title: str) -> UUID:
 def test_first_purchase_gets_five_percent_discount(
     manager: CheckoutManager, books: InMemoryBookRepository, reader: User
 ) -> None:
-    invoice = manager.checkout(
-        reader.id, [book_id(books, "Oltin devor")], "wallet", {}, send_email=False
-    )
+    invoice = manager.checkout(reader.id, [book_id(books, "Oltin devor")], "wallet", {})
 
     assert "First purchase" in invoice
     assert "19,000.00 UZS" in invoice
@@ -63,7 +69,6 @@ def test_promo_code_has_priority_over_other_discounts(
         "wallet",
         {},
         promo_code="READER20",
-        send_email=False,
     )
 
     assert "Promo code READER20" in invoice
@@ -75,7 +80,7 @@ def test_three_books_get_bulk_discount(
 ) -> None:
     ids = [book_id(books, title) for title in ("Nido", "Oltin devor", "Ruhlar isyoni")]
 
-    invoice = manager.checkout(reader.id, ids, "wallet", {}, send_email=False)
+    invoice = manager.checkout(reader.id, ids, "wallet", {})
 
     assert "Bulk purchase" in invoice
     assert reader.wallet.balance == Money.of(49_000)
@@ -84,11 +89,9 @@ def test_three_books_get_bulk_discount(
 def test_returning_customer_without_promo_pays_full_price(
     manager: CheckoutManager, books: InMemoryBookRepository, reader: User
 ) -> None:
-    manager.checkout(reader.id, [book_id(books, "Nido")], "wallet", {}, send_email=False)
+    manager.checkout(reader.id, [book_id(books, "Nido")], "wallet", {})
 
-    invoice = manager.checkout(
-        reader.id, [book_id(books, "Oltin devor")], "wallet", {}, send_email=False
-    )
+    invoice = manager.checkout(reader.id, [book_id(books, "Oltin devor")], "wallet", {})
 
     assert "Discount" not in invoice
     assert reader.wallet.balance == Money.of(70_500)
@@ -99,7 +102,7 @@ def test_card_payment_details_are_used(
 ) -> None:
     card = {"number": "4111111111111111", "holder": "Ali Valiyev", "expires_on": "2099-12-31"}
 
-    manager.checkout(reader.id, [book_id(books, "Nido")], "card", card, send_email=False)
+    manager.checkout(reader.id, [book_id(books, "Nido")], "card", card)
 
     assert reader.wallet.balance == Money.of(100_000)
 
@@ -108,8 +111,21 @@ def test_free_and_owned_books_are_rejected(
     manager: CheckoutManager, books: InMemoryBookRepository, reader: User
 ) -> None:
     with pytest.raises(FreeBookPurchaseError):
-        manager.checkout(reader.id, [book_id(books, "Bepul kitob")], "wallet", {}, send_email=False)
+        manager.checkout(reader.id, [book_id(books, "Bepul kitob")], "wallet", {})
 
-    manager.checkout(reader.id, [book_id(books, "Nido")], "wallet", {}, send_email=False)
+    manager.checkout(reader.id, [book_id(books, "Nido")], "wallet", {})
     with pytest.raises(BookAlreadyOwnedError):
-        manager.checkout(reader.id, [book_id(books, "Nido")], "wallet", {}, send_email=False)
+        manager.checkout(reader.id, [book_id(books, "Nido")], "wallet", {})
+
+
+def test_invoice_is_sent_to_customer(
+    manager: CheckoutManager,
+    books: InMemoryBookRepository,
+    reader: User,
+    notifier: InMemoryNotifier,
+) -> None:
+    invoice = manager.checkout(reader.id, [book_id(books, "Nido")], "wallet", {})
+
+    [notification] = notifier.sent
+    assert notification.recipient == reader.email
+    assert notification.body == invoice

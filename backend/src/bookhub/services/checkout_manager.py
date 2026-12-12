@@ -1,12 +1,12 @@
-import smtplib
 from datetime import date
-from email.message import EmailMessage
 from uuid import UUID
 
 from bookhub.domain.accounts.errors import UserNotFoundError
 from bookhub.domain.catalog.errors import BookNotFoundError
 from bookhub.domain.invoices.models import Invoice
 from bookhub.domain.invoices.renderer import InvoiceRenderer
+from bookhub.domain.notifications.models import Notification
+from bookhub.domain.notifications.notifier import Notifier
 from bookhub.domain.payments.methods import CardPayment, GiftCardPayment, WalletPayment
 from bookhub.domain.pricing.discounts import (
     DiscountCalculator,
@@ -17,6 +17,7 @@ from bookhub.domain.purchases.eligibility import ensure_book_is_purchasable
 from bookhub.domain.purchases.models import Purchase
 from bookhub.domain.shared.money import Money
 from bookhub.infrastructure.invoices.plain_text import PlainTextInvoiceRenderer
+from bookhub.infrastructure.notifications.smtp import SmtpEmailNotifier
 from bookhub.infrastructure.repositories.in_memory import (
     InMemoryBookRepository,
     InMemoryPurchaseRepository,
@@ -30,18 +31,16 @@ class CheckoutManager:
         books: InMemoryBookRepository,
         users: InMemoryUserRepository,
         purchases: InMemoryPurchaseRepository,
-        smtp_host: str = "localhost",
-        smtp_port: int = 25,
         discounts: DiscountCalculator | None = None,
         invoice_renderer: InvoiceRenderer | None = None,
+        notifier: Notifier | None = None,
     ) -> None:
+        self.notifier = notifier or SmtpEmailNotifier("localhost", 25, "no-reply@bookhub.uz")
         self.invoice_renderer = invoice_renderer or PlainTextInvoiceRenderer()
         self.books = books
         self.discounts = discounts or DiscountCalculator(default_discount_policies())
         self.users = users
         self.purchases = purchases
-        self.smtp_host = smtp_host
-        self.smtp_port = smtp_port
 
     def checkout(
         self,
@@ -50,7 +49,6 @@ class CheckoutManager:
         payment_type: str,
         payment_details: dict[str, str],
         promo_code: str | None = None,
-        send_email: bool = True,
     ) -> str:
         user = self.users.get(user_id)
         if user is None:
@@ -96,13 +94,12 @@ class CheckoutManager:
 
         invoice_text = self.invoice_renderer.render(invoice)
 
-        if send_email:
-            message = EmailMessage()
-            message["From"] = "no-reply@bookhub.uz"
-            message["To"] = user.email
-            message["Subject"] = f"BookHub invoice {invoice.number}"
-            message.set_content(invoice_text)
-            with smtplib.SMTP(self.smtp_host, self.smtp_port) as smtp:
-                smtp.send_message(message)
+        self.notifier.send(
+            Notification(
+                recipient=user.email,
+                subject=f"BookHub invoice {invoice.number}",
+                body=invoice_text,
+            )
+        )
 
         return invoice_text
