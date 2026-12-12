@@ -151,3 +151,71 @@ Kutilayotgan yuklama o'rtacha: soniyasiga yuzlab so'rov. Jamoa kichik, 1–3 das
 - **Juda yuqori yuklama.** Soniyasiga o'n minglab so'rovda Java yoki .NET afzalroq bo'lishi mumkin. Lekin bu loyiha miqyosida bunday ehtiyoj yo'q. Kerak bo'lsa, og'ir qismni alohida mikroxizmatga ajratish mumkin.
 
 **Xulosa.** Kichik jamoa, I/O-bound yuklama va tez rivojlanish talab qilinadigan onlayn do'kon uchun **Python + FastAPI** eng maqbul tanlov: kam kod bilan tez natija beradi, ekotizimi to'liq. Asosiy kamchiligi (CPU tezligi) esa arxitektura yo'li bilan hal qilinadi. Shu sababli kursning keyingi topshiriqlari (6–15) ham shu platformada bajariladi.
+
+---
+
+## B. Amaliy qism
+
+### Vazifa 1 (Asosiy): platforma va IDE
+
+| Vosita | Versiya |
+|--------|---------|
+| Python | 3.12.8 |
+| Git | 2.54.0 |
+| IDE | VS Code / PyCharm *(skrinshotga qarang)* |
+| pytest | 9.2.0 |
+| ruff | 0.17.7 |
+
+![Python versiyasi](screenshots/lab01-python-version.png)
+![IDE](screenshots/lab01-ide.png)
+
+### Vazifa 2 (O'rta): Git sozlamalari va GitHub repozitoriy
+
+```bash
+git config --global user.name  "SaidmurodovAzizbek"
+git config --global user.email "<email>"
+ssh-keygen -t ed25519 -C "<email>"     # ~/.ssh/id_ed25519.pub → GitHub → Settings → SSH keys
+ssh -T git@github.com                  # "Hi SaidmurodovAzizbek! You've successfully authenticated"
+```
+
+Repozitoriyda `README.md`, `.gitignore` (Python) va `LICENSE` (MIT) fayllari bor.
+
+![SSH tekshiruvi](screenshots/lab01-ssh.png)
+
+### Vazifa 3 (Murakkab): struktura, branch'lar va Pull Request
+
+```
+.
+├── src/dt_labs/lab01/paradigms.py   # 4 paradigma misoli
+├── tests/test_lab01_paradigms.py    # 25 ta test
+├── docs/lab01.md                    # shu hisobot
+├── pyproject.toml
+├── README.md  .gitignore  LICENSE
+```
+
+**Branch'lar:**
+- `main`: barqaror holat.
+- `develop`: ishchi branch.
+- `feature/lab01-project-structure`: LICENSE, README, struktura va `pyproject.toml`.
+- `feature/lab01-paradigm-examples`: paradigmalar kodi va testlar.
+- `feature/lab01-theory`: nazariy javoblar va shu hisobot. `develop`ga **Pull Request** orqali qo'shilgan.
+
+**Commit'lar** Conventional Commits formatida:
+```
+chore: add MIT license, project README and macOS/IDE ignores
+chore: add src/tests/docs layout and pyproject config
+feat(lab01): add sum-of-even-squares in four programming paradigms
+test(lab01): verify all paradigm implementations return same result
+docs(lab01): answer theory questions on paradigms, runtimes and typing
+docs(lab01): add platform choice research for online store backend
+docs(lab01): add practical part report
+```
+
+![Pull Request](screenshots/lab01-pull-request.png)
+![Commit tarixi](screenshots/lab01-git-log.png)
+
+## C. Topshiriladigan natija
+
+- GitHub repozitoriy: https://github.com/SaidmurodovAzizbek/univercity-programming-technologies-homework
+- Muhit skrinshotlari: `docs/screenshots/`
+- Commit tarixi: `git log --oneline --graph --all`
