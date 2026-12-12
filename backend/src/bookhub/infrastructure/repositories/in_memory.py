@@ -27,6 +27,9 @@ class InMemoryUserRepository:
     def add(self, user: User) -> None:
         self._users[user.id] = user
 
+    def save(self, user: User) -> None:
+        self._users[user.id] = user
+
     def get(self, user_id: UUID) -> User | None:
         return self._users.get(user_id)
 

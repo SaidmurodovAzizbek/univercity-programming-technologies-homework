@@ -26,4 +26,5 @@ class AccountService:
     def top_up_wallet(self, user_id: UUID, amount: Money) -> Money:
         user = self.get_user(user_id)
         user.wallet.top_up(amount)
+        self._users.save(user)
         return user.wallet.balance
