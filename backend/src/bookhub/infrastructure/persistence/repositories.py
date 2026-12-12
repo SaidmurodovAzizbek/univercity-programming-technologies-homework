@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import Select, exists, or_, select, text
+from sqlalchemy import Select, exists, or_, select
 from sqlalchemy.orm import Session, contains_eager, selectinload
 
 from bookhub.domain.accounts.models import User
@@ -32,11 +32,21 @@ from bookhub.infrastructure.persistence.record_mappers import (
     UserMapper,
 )
 
+LIKE_ESCAPE = "\\"
+
 BOOK_LOADING_OPTIONS = (
     selectinload(BookRecord.authors),
     selectinload(BookRecord.genres),
     selectinload(BookRecord.editions),
 )
+
+
+def escape_like(value: str) -> str:
+    return (
+        value.replace(LIKE_ESCAPE, LIKE_ESCAPE * 2)
+        .replace("%", f"{LIKE_ESCAPE}%")
+        .replace("_", f"{LIKE_ESCAPE}_")
+    )
 
 
 class SqlAlchemyBookRepository:
@@ -58,8 +68,13 @@ class SqlAlchemyBookRepository:
         return [book_to_domain(record) for record in self._session.scalars(statement)]
 
     def search_by_title(self, query: str) -> list[Book]:
-        sql = f"SELECT * FROM books WHERE title LIKE '%{query}%' ORDER BY title"
-        statement = select(BookRecord).from_statement(text(sql)).options(*BOOK_LOADING_OPTIONS)
+        pattern = f"%{escape_like(query.strip())}%"
+        statement = (
+            select(BookRecord)
+            .options(*BOOK_LOADING_OPTIONS)
+            .where(BookRecord.title.ilike(pattern, escape=LIKE_ESCAPE))
+            .order_by(BookRecord.title)
+        )
         return [book_to_domain(record) for record in self._session.scalars(statement)]
 
     def _author_record(self, author: Author) -> AuthorRecord:
