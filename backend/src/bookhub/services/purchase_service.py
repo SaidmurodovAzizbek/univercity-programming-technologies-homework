@@ -6,7 +6,7 @@ from bookhub.domain.catalog.errors import BookNotFoundError
 from bookhub.domain.catalog.models import Book
 from bookhub.domain.catalog.repositories import BookRepository
 from bookhub.domain.payments.methods import PaymentMethod
-from bookhub.domain.purchases.errors import BookAlreadyOwnedError, FreeBookPurchaseError
+from bookhub.domain.purchases.eligibility import ensure_book_is_purchasable
 from bookhub.domain.purchases.models import Purchase
 from bookhub.domain.purchases.repositories import PurchaseRepository
 
@@ -27,10 +27,7 @@ class PurchaseService:
     ) -> Purchase:
         self._ensure_user_exists(user_id)
         book = self._get_book(book_id)
-        if book.is_free:
-            raise FreeBookPurchaseError(book_id)
-        if self._purchases.exists(user_id, book_id):
-            raise BookAlreadyOwnedError(user_id, book_id)
+        ensure_book_is_purchasable(book, user_id, self._purchases)
 
         receipt = payment_method.pay(book.price)
         purchase = Purchase(user_id=user_id, book_id=book_id, price=book.price, receipt=receipt)

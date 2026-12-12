@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 from bookhub.domain.accounts.errors import UserNotFoundError
 from bookhub.domain.catalog.errors import BookNotFoundError
 from bookhub.domain.payments.methods import CardPayment, GiftCardPayment, WalletPayment
-from bookhub.domain.purchases.errors import BookAlreadyOwnedError, FreeBookPurchaseError
+from bookhub.domain.purchases.eligibility import ensure_book_is_purchasable
 from bookhub.domain.purchases.models import Purchase
 from bookhub.domain.shared.money import Money
 from bookhub.infrastructure.repositories.in_memory import (
@@ -50,10 +50,7 @@ class CheckoutManager:
             book = self.books.get(book_id)
             if book is None:
                 raise BookNotFoundError(book_id)
-            if book.is_free:
-                raise FreeBookPurchaseError(book_id)
-            if self.purchases.exists(user_id, book_id):
-                raise BookAlreadyOwnedError(user_id, book_id)
+            ensure_book_is_purchasable(book, user_id, self.purchases)
             books.append(book)
 
         subtotal = Money.zero()
