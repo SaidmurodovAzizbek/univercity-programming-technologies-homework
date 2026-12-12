@@ -14,3 +14,8 @@ class FreeBookPurchaseError(DomainError):
     def __init__(self, book_id: UUID) -> None:
         super().__init__(f"Book '{book_id}' is free and cannot be purchased")
         self.book_id = book_id
+
+
+class EmptyCartError(DomainError):
+    def __init__(self) -> None:
+        super().__init__("Cart must contain at least one book")
