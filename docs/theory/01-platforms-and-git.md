@@ -112,3 +112,52 @@ Python **dinamik**, lekin **kuchli** tiplangan: `"1" + 1` xato beradi. JavaScrip
 
   Ular virtual muhitga (`.venv`) `pip install -e ".[dev]"` buyrug'i bilan o'rnatiladi.
 
+### 5. Mini-tadqiqot: onlayn kutubxona backend'i uchun platforma tanlash
+
+**Tanlov: Python (FastAPI + SQLAlchemy + PostgreSQL)**
+
+**Loyiha.** BookHub — onlayn kutubxona. Uning vazifalari:
+- kitoblar katalogi va qidiruv;
+- bepul kitoblarni o'qish va yuklab olish;
+- pullik kitoblarni sotib olish yoki ijaraga olish;
+- JWT autentifikatsiya;
+- muqova va PDF fayllarni yuklash;
+- xariddan keyin fonda chek yuborish, muddati o'tgan ijaralarni avtomatik yopish.
+
+Kutilayotgan yuklama o'rtacha: soniyasiga yuzlab so'rov. Jamoa kichik, 1–3 dasturchi.
+
+**Nega Python:**
+
+1. **Ishlab chiqish tezligi.** Python kodi Java/C# ga nisbatan qisqa. Kichik jamoa uchun funksiyalarni tez chiqarish xom ishlash tezligidan muhimroq.
+2. **FastAPI** — zamonaviy asinxron freymvork:
+   - type hints asosida avtomatik validatsiya (Pydantic);
+   - Swagger/OpenAPI hujjati avtomatik yaratiladi;
+   - `async/await` ma'lumotlar bazasi, fayl va tashqi API bilan ishlashda yuqori samaradorlik beradi.
+
+   Kutubxona backend'i asosan **I/O-bound**: vaqtining ko'p qismi bazani, diskni va tarmoqni kutish bilan o'tadi. Shuning uchun Python'ning CPU tezligi bu yerda hal qiluvchi emas.
+3. **Ekotizim.** Kerakli kutubxonalarning hammasi PyPI'da bor:
+   - SQLAlchemy (ORM) + Alembic (migratsiya);
+   - PyJWT, argon2/bcrypt (autentifikatsiya va xavfsizlik);
+   - Pillow (muqova thumbnail'lari), pypdf (PDF metadata);
+   - Celery, RQ yoki APScheduler (fon vazifalari);
+   - pytest (test), Docker uchun rasmiy `python:3.12-slim` image.
+4. **Kelajakdagi imkoniyatlar.** "Sizga yoqishi mumkin" tavsiyalari, matndan qidiruv va o'qish statistikasi kabi vazifalar Python'da (scikit-learn, pandas) eng qulay. Ular bitta tilda qoladi.
+5. **O'rganish va bozor.** Python o'rganish uchun oson, hujjatlari boy va jamoasi katta. Mahalliy bozorda ham Python backend dasturchilarga talab yuqori.
+
+**Muqobillar bilan solishtirish:**
+
+| Mezon | Python (FastAPI) | JVM (Spring Boot) | .NET (ASP.NET Core) |
+|-------|------------------|-------------------|---------------------|
+| Ishlab chiqish tezligi | ⭐⭐⭐ | ⭐⭐ | ⭐⭐ |
+| Xom ishlash tezligi | ⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐ |
+| Kod hajmi | Kam | Ko'p | O'rtacha |
+| Enterprise vositalari | O'rtacha | Juda kuchli | Juda kuchli |
+| ML/ma'lumot integratsiyasi | Eng yaxshi | Cheklangan | Cheklangan |
+| Ko'p oqimlilik (CPU) | GIL cheklovi | Kuchli | Kuchli |
+
+**Kamchiliklar va ularni yumshatish:**
+- **GIL va CPU tezligi.** CPU-og'ir vazifalar (rasm qayta ishlash, ommaviy import) uchun `ThreadPoolExecutor`, `multiprocessing` yoki fon worker'lari ishlatiladi. Gorizontal masshtablash ham mumkin: Docker'da bir nechta uvicorn worker.
+- **Dinamik tiplash xatolari.** Bu xavf type hints, Pydantic validatsiya, ruff va pytest testlari bilan kamaytiriladi.
+- **Juda yuqori yuklama.** Soniyasiga o'n minglab so'rovda Java yoki .NET afzalroq bo'lishi mumkin. Lekin bu loyiha miqyosida bunday ehtiyoj yo'q. Kerak bo'lsa, og'ir qismni alohida mikroxizmatga ajratish mumkin.
+
+**Xulosa.** Kichik jamoa, I/O-bound yuklama va tez rivojlanish talab qilinadigan onlayn kutubxona uchun **Python + FastAPI** eng maqbul tanlov: kam kod bilan tez natija beradi, ekotizimi to'liq. Asosiy kamchiligi (CPU tezligi) esa arxitektura yo'li bilan hal qilinadi.
