@@ -1,7 +1,9 @@
 from enum import StrEnum
-from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from bookhub.core.singleton import SingletonMeta
 
 
 class Environment(StrEnum):
@@ -24,7 +26,26 @@ class Settings(BaseSettings):
     debug: bool = False
     api_prefix: str = "/api/v1"
 
+    smtp_host: str = "localhost"
+    smtp_port: int = 25
+    mail_sender: str = "no-reply@bookhub.uz"
+    sms_sender: str = "BookHub"
+    push_app_id: str = "bookhub"
+    notification_encryption_key: SecretStr | None = None
 
-@lru_cache
+
+class ConfigManager(metaclass=SingletonMeta):
+    def __init__(self) -> None:
+        self._settings = Settings()
+
+    @property
+    def settings(self) -> Settings:
+        return self._settings
+
+    def reload(self) -> Settings:
+        self._settings = Settings()
+        return self._settings
+
+
 def get_settings() -> Settings:
-    return Settings()
+    return ConfigManager().settings
