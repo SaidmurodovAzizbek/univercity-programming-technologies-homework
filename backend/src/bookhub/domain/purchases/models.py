@@ -13,8 +13,12 @@ class Purchase(Entity):
     book_id: UUID
     price: Money
     receipt: PaymentReceipt
+    expires_at: datetime | None = None
     id: UUID = field(default_factory=uuid4)
 
     @property
     def purchased_at(self) -> datetime:
         return self.receipt.paid_at
+
+    def is_active(self, at: datetime) -> bool:
+        return self.expires_at is None or at < self.expires_at
