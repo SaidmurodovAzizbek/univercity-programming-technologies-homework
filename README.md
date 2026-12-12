@@ -37,4 +37,5 @@ uvicorn bookhub.main:app --reload
 | № | Mavzu | Nazariy qism |
 |---|-------|--------------|
 | 1 | Platformalar, IDE, Git | [01-platforms-and-git.md](docs/theory/01-platforms-and-git.md) |
-| 2–15 | Reja bo'yicha | [roadmap.md](docs/roadmap.md#15-qadam) |
+| 2 | OOP: domen modeli, to'lov usullari | [02-oop.md](docs/theory/02-oop.md) |
+| 3–15 | Reja bo'yicha | [roadmap.md](docs/roadmap.md#15-qadam) |
