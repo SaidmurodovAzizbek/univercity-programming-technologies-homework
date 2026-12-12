@@ -1,0 +1,16 @@
+from typing import Protocol
+from uuid import UUID
+
+from bookhub.domain.shared.entity import Entity
+
+
+class Repository[EntityT: Entity](Protocol):
+    def create(self, entity: EntityT) -> EntityT: ...
+
+    def get_by_id(self, entity_id: UUID) -> EntityT | None: ...
+
+    def get_all(self) -> list[EntityT]: ...
+
+    def update(self, entity: EntityT) -> EntityT: ...
+
+    def delete(self, entity_id: UUID) -> None: ...
