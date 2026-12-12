@@ -13,9 +13,14 @@ dependencies = [
     "uvicorn[standard]>=0.56",
     "pydantic-settings>=2.16",
     "cryptography>=44",
+    "sqlalchemy>=2.0",
+    "alembic>=1.14",
 ]
 
 [project.optional-dependencies]
+postgres = [
+    "psycopg[binary]>=3.2",
+]
 dev = [
     "pytest>=9",
     "httpx2>=2.18",
