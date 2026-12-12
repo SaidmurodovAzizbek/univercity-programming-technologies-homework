@@ -1,12 +1,16 @@
 import smtplib
 from datetime import UTC, date, datetime
-from decimal import Decimal
 from email.message import EmailMessage
 from uuid import UUID, uuid4
 
 from bookhub.domain.accounts.errors import UserNotFoundError
 from bookhub.domain.catalog.errors import BookNotFoundError
 from bookhub.domain.payments.methods import CardPayment, GiftCardPayment, WalletPayment
+from bookhub.domain.pricing.discounts import (
+    DiscountCalculator,
+    DiscountContext,
+    default_discount_policies,
+)
 from bookhub.domain.purchases.eligibility import ensure_book_is_purchasable
 from bookhub.domain.purchases.models import Purchase
 from bookhub.domain.shared.money import Money
@@ -25,8 +29,10 @@ class CheckoutManager:
         purchases: InMemoryPurchaseRepository,
         smtp_host: str = "localhost",
         smtp_port: int = 25,
+        discounts: DiscountCalculator | None = None,
     ) -> None:
         self.books = books
+        self.discounts = discounts or DiscountCalculator(default_discount_policies())
         self.users = users
         self.purchases = purchases
         self.smtp_host = smtp_host
@@ -57,20 +63,16 @@ class CheckoutManager:
         for book in books:
             subtotal = subtotal + book.price
 
-        discount = Money.zero()
-        discount_name = None
-        if promo_code == "BOOKHUB10":
-            discount = subtotal * Decimal("0.10")
-            discount_name = "Promo code BOOKHUB10"
-        elif promo_code == "READER20":
-            discount = subtotal * Decimal("0.20")
-            discount_name = "Promo code READER20"
-        elif len(books) >= 3:
-            discount = subtotal * Decimal("0.15")
-            discount_name = "Bulk purchase"
-        elif not self.purchases.list_by_user(user_id):
-            discount = subtotal * Decimal("0.05")
-            discount_name = "First purchase"
+        applied_discount = self.discounts.calculate(
+            DiscountContext(
+                subtotal=subtotal,
+                item_count=len(books),
+                previous_purchase_count=len(self.purchases.list_by_user(user_id)),
+                promo_code=promo_code,
+            )
+        )
+        discount = applied_discount.amount if applied_discount else Money.zero()
+        discount_name = applied_discount.name if applied_discount else None
         total = subtotal - discount
 
         if payment_type == "card":
