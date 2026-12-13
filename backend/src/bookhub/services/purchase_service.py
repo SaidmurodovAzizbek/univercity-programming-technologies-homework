@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from uuid import UUID
 
 from bookhub.domain.accounts.errors import UserNotFoundError
@@ -27,7 +28,7 @@ class PurchaseService:
     ) -> Purchase:
         self._ensure_user_exists(user_id)
         book = self._get_book(book_id)
-        ensure_book_is_purchasable(book, user_id, self._purchases)
+        ensure_book_is_purchasable(book, user_id, self._purchases, datetime.now(UTC))
 
         receipt = payment_method.pay(book.price)
         purchase = Purchase(user_id=user_id, book_id=book_id, price=book.price, receipt=receipt)
@@ -36,7 +37,9 @@ class PurchaseService:
 
     def has_access(self, user_id: UUID, book_id: UUID) -> bool:
         book = self._get_book(book_id)
-        return book.is_free or self._purchases.exists(user_id, book_id)
+        return book.is_free or self._purchases.has_active_access(
+            user_id, book_id, datetime.now(UTC)
+        )
 
     def list_owned_books(self, user_id: UUID) -> list[Book]:
         self._ensure_user_exists(user_id)

@@ -1,12 +1,11 @@
 from datetime import UTC, date, datetime
 
 from bookhub.domain.catalog.models import Author, Book
+from bookhub.domain.events.bus import EventBus
 from bookhub.domain.payments.methods import WalletPayment
 from bookhub.domain.pricing.discounts import DiscountCalculator
 from bookhub.domain.reports.sales import SalesReportBuilder
 from bookhub.domain.shared.money import Money
-from bookhub.infrastructure.invoices.plain_text import PlainTextInvoiceRenderer
-from bookhub.infrastructure.notifications.in_memory import InMemoryNotifier
 from bookhub.infrastructure.repositories.in_memory import (
     InMemoryBookRepository,
     InMemoryPurchaseRepository,
@@ -25,8 +24,7 @@ def main() -> None:
         users=users,
         purchases=purchases,
         discounts=DiscountCalculator([]),
-        invoice_renderer=PlainTextInvoiceRenderer(),
-        notifier=InMemoryNotifier(),
+        events=EventBus(),
     )
     accounts = AccountService(users)
 

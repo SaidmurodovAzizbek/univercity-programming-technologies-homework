@@ -1,4 +1,6 @@
 from bookhub.domain.catalog.models import Author, Book
+from bookhub.domain.events.bus import EventBus
+from bookhub.domain.events.models import BookPurchased, CheckoutCompleted, DomainEvent
 from bookhub.domain.payments.methods import WalletPayment
 from bookhub.domain.pricing.discounts import DiscountCalculator, default_discount_policies
 from bookhub.domain.shared.money import Money
@@ -11,18 +13,28 @@ from bookhub.infrastructure.repositories.in_memory import (
 )
 from bookhub.services.account_service import AccountService
 from bookhub.services.checkout_service import CheckoutService
+from bookhub.services.subscribers.audit_trail import AuditTrail
+from bookhub.services.subscribers.invoice_email import InvoiceEmailSubscriber
+from bookhub.services.subscribers.sales_statistics import SalesStatistics
 
 
 def main() -> None:
     books = InMemoryBookRepository()
     users = InMemoryUserRepository()
+    events = EventBus()
+    events.subscribe(
+        CheckoutCompleted, InvoiceEmailSubscriber(PlainTextInvoiceRenderer(), ConsoleNotifier())
+    )
+    statistics = SalesStatistics()
+    events.subscribe(BookPurchased, statistics)
+    audit = AuditTrail()
+    events.subscribe(DomainEvent, audit)
     checkout = CheckoutService(
         books=books,
         users=users,
         purchases=InMemoryPurchaseRepository(),
         discounts=DiscountCalculator(default_discount_policies()),
-        invoice_renderer=PlainTextInvoiceRenderer(),
-        notifier=ConsoleNotifier(),
+        events=events,
     )
 
     author = Author("Erkin Vohidov")
@@ -39,6 +51,8 @@ def main() -> None:
     result = checkout.checkout(reader.id, cart, WalletPayment(reader.wallet))
 
     print(f"\nTo'landi: {result.receipt.amount}, hamyon qoldig'i: {reader.wallet.balance}")
+    print(f"Statistika: {statistics.bestsellers()}, tushum: {statistics.total_revenue}")
+    print(f"Audit: {[record.event_name for record in audit.records]}")
 
 
 if __name__ == "__main__":

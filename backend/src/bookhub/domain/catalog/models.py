@@ -35,6 +35,7 @@ class Book(Entity):
     genres: list[Genre] = field(default_factory=list)
     description: str = ""
     published_year: int | None = None
+    isbn: str | None = None
     id: UUID = field(default_factory=uuid4)
     _editions: dict[EditionFormat, BookEdition] = field(
         default_factory=dict, init=False, repr=False
@@ -45,6 +46,8 @@ class Book(Entity):
             raise InvalidBookError("Book title cannot be empty")
         if not self.authors:
             raise InvalidBookError("Book must have at least one author")
+        if self.isbn is not None:
+            self.isbn = self._normalize_isbn(self.isbn)
 
     @property
     def is_free(self) -> bool:
@@ -68,3 +71,10 @@ class Book(Entity):
 
     def is_written_by(self, author: Author) -> bool:
         return author in self.authors
+
+    @staticmethod
+    def _normalize_isbn(isbn: str) -> str:
+        digits = isbn.replace("-", "").replace(" ", "")
+        if not digits.isdigit() or len(digits) not in (10, 13):
+            raise InvalidBookError(f"ISBN must contain 10 or 13 digits, got '{isbn}'")
+        return digits

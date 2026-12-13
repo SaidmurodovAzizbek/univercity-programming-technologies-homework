@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     sms_sender: str = "BookHub"
     push_app_id: str = "bookhub"
     notification_encryption_key: SecretStr | None = None
+    database_url: str = "sqlite:///./bookhub.db"
+    database_echo: bool = False
 
 
 class ConfigManager(metaclass=SingletonMeta):

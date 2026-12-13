@@ -42,3 +42,20 @@ def test_entities_are_equal_by_identity(author: Author) -> None:
 
     assert author == same_author
     assert author != Author("Abdulla Qodiriy")
+
+
+def test_isbn_is_normalized_to_digits() -> None:
+    book = Book(
+        title="O'tkan kunlar",
+        price=Money.of(1),
+        authors=[Author("Abdulla Qodiriy")],
+        isbn="978-9943 01001-1",
+    )
+
+    assert book.isbn == "9789943010011"
+
+
+@pytest.mark.parametrize("isbn", ["12345", "978-ABC-0000-00", "12345678901234"])
+def test_invalid_isbn_is_rejected(isbn: str) -> None:
+    with pytest.raises(InvalidBookError):
+        Book(title="X", price=Money.of(1), authors=[Author("Y")], isbn=isbn)

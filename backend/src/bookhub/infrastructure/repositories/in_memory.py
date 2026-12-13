@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from bookhub.domain.accounts.models import User
@@ -26,6 +27,9 @@ class InMemoryUserRepository:
     def add(self, user: User) -> None:
         self._users[user.id] = user
 
+    def save(self, user: User) -> None:
+        self._users[user.id] = user
+
     def get(self, user_id: UUID) -> User | None:
         return self._users.get(user_id)
 
@@ -44,9 +48,9 @@ class InMemoryPurchaseRepository:
     def list_by_user(self, user_id: UUID) -> list[Purchase]:
         return [purchase for purchase in self._purchases if purchase.user_id == user_id]
 
-    def exists(self, user_id: UUID, book_id: UUID) -> bool:
+    def has_active_access(self, user_id: UUID, book_id: UUID, at: datetime) -> bool:
         return any(
-            purchase.user_id == user_id and purchase.book_id == book_id
+            purchase.user_id == user_id and purchase.book_id == book_id and purchase.is_active(at)
             for purchase in self._purchases
         )
 
