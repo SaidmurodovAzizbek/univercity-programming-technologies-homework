@@ -20,3 +20,8 @@ class DuplicateEmailError(DomainError):
 
 class InsufficientFundsError(DomainError):
     pass
+
+
+class InvalidCredentialsError(DomainError):
+    def __init__(self) -> None:
+        super().__init__("Email or password is incorrect")

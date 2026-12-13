@@ -1,6 +1,6 @@
 from uuid import uuid4
 
-from bookhub.domain.events.bus import EventBus
+from bookhub.domain.events.bus import BufferedEventPublisher, EventBus
 from bookhub.domain.events.models import BookPurchased, CheckoutCompleted, DomainEvent
 from bookhub.domain.invoices.models import Invoice
 from bookhub.domain.shared.money import Money
@@ -67,3 +67,29 @@ def test_cancelled_subscription_stops_receiving_events() -> None:
 
 def test_publishing_without_subscribers_does_nothing() -> None:
     EventBus().publish(make_book_purchased())
+
+
+def test_buffered_publisher_releases_events_in_order() -> None:
+    bus = EventBus()
+    received: list[DomainEvent] = []
+    bus.subscribe(DomainEvent, received.append)
+    buffer = BufferedEventPublisher()
+    first, second = make_book_purchased(), make_book_purchased()
+
+    buffer.publish(first)
+    buffer.publish(second)
+    assert received == []
+
+    buffer.release_to(bus)
+
+    assert received == [first, second]
+    assert buffer.pending == ()
+
+
+def test_discarded_events_are_never_published() -> None:
+    buffer = BufferedEventPublisher()
+    buffer.publish(make_book_purchased())
+
+    buffer.discard()
+
+    assert buffer.pending == ()

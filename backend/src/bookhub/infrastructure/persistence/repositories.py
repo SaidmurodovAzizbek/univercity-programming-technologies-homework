@@ -9,10 +9,10 @@ from sqlalchemy.orm import Session, contains_eager, selectinload
 from bookhub.domain.accounts.models import User
 from bookhub.domain.catalog.models import Author, Book, Genre
 from bookhub.domain.purchases.models import Purchase
+from bookhub.infrastructure.persistence.generic import SqlAlchemyRepository
 from bookhub.infrastructure.persistence.mappers import (
     book_to_domain,
     book_to_record,
-    copy_user_to_record,
     order_from_purchase,
     order_item_to_record,
     purchase_to_domain,
@@ -26,12 +26,27 @@ from bookhub.infrastructure.persistence.models import (
     OrderRecord,
     UserRecord,
 )
+from bookhub.infrastructure.persistence.record_mappers import (
+    AuthorMapper,
+    GenreMapper,
+    UserMapper,
+)
+
+LIKE_ESCAPE = "\\"
 
 BOOK_LOADING_OPTIONS = (
     selectinload(BookRecord.authors),
     selectinload(BookRecord.genres),
     selectinload(BookRecord.editions),
 )
+
+
+def escape_like(value: str) -> str:
+    return (
+        value.replace(LIKE_ESCAPE, LIKE_ESCAPE * 2)
+        .replace("%", f"{LIKE_ESCAPE}%")
+        .replace("_", f"{LIKE_ESCAPE}_")
+    )
 
 
 class SqlAlchemyBookRepository:
@@ -52,6 +67,16 @@ class SqlAlchemyBookRepository:
         statement = select(BookRecord).options(*BOOK_LOADING_OPTIONS).order_by(BookRecord.title)
         return [book_to_domain(record) for record in self._session.scalars(statement)]
 
+    def search_by_title(self, query: str) -> list[Book]:
+        pattern = f"%{escape_like(query.strip())}%"
+        statement = (
+            select(BookRecord)
+            .options(*BOOK_LOADING_OPTIONS)
+            .where(BookRecord.title.ilike(pattern, escape=LIKE_ESCAPE))
+            .order_by(BookRecord.title)
+        )
+        return [book_to_domain(record) for record in self._session.scalars(statement)]
+
     def _author_record(self, author: Author) -> AuthorRecord:
         return self._session.get(AuthorRecord, author.id) or AuthorRecord(
             id=author.id, full_name=author.full_name
@@ -61,27 +86,31 @@ class SqlAlchemyBookRepository:
         return self._session.get(GenreRecord, genre.id) or GenreRecord(id=genre.id, name=genre.name)
 
 
-class SqlAlchemyUserRepository:
+class SqlAlchemyAuthorRepository(SqlAlchemyRepository[Author, AuthorRecord]):
     def __init__(self, session: Session) -> None:
-        self._session = session
+        super().__init__(session, AuthorRecord, AuthorMapper())
+
+
+class SqlAlchemyGenreRepository(SqlAlchemyRepository[Genre, GenreRecord]):
+    def __init__(self, session: Session) -> None:
+        super().__init__(session, GenreRecord, GenreMapper())
+
+
+class SqlAlchemyUserRepository(SqlAlchemyRepository[User, UserRecord]):
+    def __init__(self, session: Session) -> None:
+        super().__init__(session, UserRecord, UserMapper())
 
     def add(self, user: User) -> None:
-        record = UserRecord(id=user.id)
-        copy_user_to_record(user, record)
-        self._session.add(record)
-        self._session.flush()
+        self.create(user)
 
     def save(self, user: User) -> None:
-        record = self._session.get(UserRecord, user.id)
-        if record is None:
-            self.add(user)
-            return
-        copy_user_to_record(user, record)
-        self._session.flush()
+        if self._session.get(UserRecord, user.id) is None:
+            self.create(user)
+        else:
+            self.update(user)
 
     def get(self, user_id: UUID) -> User | None:
-        record = self._session.get(UserRecord, user_id)
-        return user_to_domain(record) if record else None
+        return self.get_by_id(user_id)
 
     def get_by_email(self, email: str) -> User | None:
         statement = select(UserRecord).where(UserRecord.email == email.strip().lower())

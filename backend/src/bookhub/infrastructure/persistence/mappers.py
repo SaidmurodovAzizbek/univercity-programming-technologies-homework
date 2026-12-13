@@ -111,6 +111,7 @@ def user_to_domain(record: UserRecord) -> User:
         full_name=record.full_name,
         role=Role(record.role),
         wallet=Wallet(from_minor_units(record.wallet_balance_minor, record.currency)),
+        password_hash=record.password_hash,
         id=record.id,
     )
 
@@ -119,6 +120,7 @@ def copy_user_to_record(user: User, record: UserRecord) -> None:
     record.email = user.email
     record.full_name = user.full_name
     record.role = user.role.value
+    record.password_hash = user.password_hash
     record.wallet_balance_minor = to_minor_units(user.wallet.balance)
     record.currency = user.wallet.balance.currency
 

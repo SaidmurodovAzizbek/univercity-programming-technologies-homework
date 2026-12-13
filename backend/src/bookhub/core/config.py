@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     notification_encryption_key: SecretStr | None = None
     database_url: str = "sqlite:///./bookhub.db"
     database_echo: bool = False
+    redis_url: str | None = None
 
 
 class ConfigManager(metaclass=SingletonMeta):

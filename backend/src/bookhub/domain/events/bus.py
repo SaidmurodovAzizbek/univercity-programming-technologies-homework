@@ -43,3 +43,23 @@ class EventBus:
 
     def subscriber_count(self, event_type: type[DomainEvent]) -> int:
         return len(self._handlers.get(event_type, ()))
+
+
+class BufferedEventPublisher:
+    def __init__(self) -> None:
+        self._pending: list[DomainEvent] = []
+
+    @property
+    def pending(self) -> tuple[DomainEvent, ...]:
+        return tuple(self._pending)
+
+    def publish(self, event: DomainEvent) -> None:
+        self._pending.append(event)
+
+    def release_to(self, publisher: EventPublisher) -> None:
+        pending, self._pending = self._pending, []
+        for event in pending:
+            publisher.publish(event)
+
+    def discard(self) -> None:
+        self._pending.clear()

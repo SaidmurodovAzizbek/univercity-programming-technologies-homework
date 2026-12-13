@@ -22,6 +22,9 @@ class CatalogService:
     def list_books(self) -> list[Book]:
         return self._books.list_all()
 
+    def search_books(self, query: str) -> list[Book]:
+        return self._books.search_by_title(query)
+
     def list_free_books(self) -> list[Book]:
         return [book for book in self._books.list_all() if book.is_free]
 
