@@ -49,3 +49,6 @@ class InMemoryPurchaseRepository:
             purchase.user_id == user_id and purchase.book_id == book_id
             for purchase in self._purchases
         )
+
+    def list_all(self) -> list[Purchase]:
+        return list(self._purchases)
