@@ -41,4 +41,6 @@ uvicorn bookhub.main:app --reload
 | 3 | SOLID, toza kod, refaktoring | [03-solid-and-clean-code.md](docs/theory/03-solid-and-clean-code.md) |
 | 4 | Singleton, Factory, Builder, Decorator | [04-creational-and-structural-patterns.md](docs/theory/04-creational-and-structural-patterns.md) |
 | 5 | Observer, Strategy, Command | [05-behavioral-patterns.md](docs/theory/05-behavioral-patterns.md) |
-| 6–15 | Reja bo'yicha | [roadmap.md](docs/roadmap.md#15-qadam) |
+| 6 | ORM, migratsiyalar, N+1 | [06-orm.md](docs/theory/06-orm.md) |
+| 7 | Repository, tranzaksiyalar, Redis, xavfsizlik | [07-transactions-nosql-security.md](docs/theory/07-transactions-nosql-security.md) |
+| 8–15 | Reja bo'yicha | [roadmap.md](docs/roadmap.md#15-qadam) |
