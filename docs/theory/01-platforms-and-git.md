@@ -3,7 +3,7 @@
 **M1 (Nazariy):** Dasturlash texnologiyalariga kirish. Zamonaviy dasturlash paradigmalari, tillar ekotizimi va platformalar (JVM, .NET, Python).
 **A1 (Amaliy):** Zamonaviy IDE muhitini sozlash, Git/GitHub bilan loyiha strukturasini shakllantirish.
 
-Talaba F.I.Sh.: ____________________ Guruh: __________ Sana: __________
+Talaba F.I.Sh.: Saidmurodov Azizbek Guruh: DIM-24 
 
 ---
 

@@ -37,4 +37,8 @@ uvicorn bookhub.main:app --reload
 | № | Mavzu | Nazariy qism |
 |---|-------|--------------|
 | 1 | Platformalar, IDE, Git | [01-platforms-and-git.md](docs/theory/01-platforms-and-git.md) |
-| 2–15 | Reja bo'yicha | [roadmap.md](docs/roadmap.md#15-qadam) |
+| 2 | OOP: domen modeli, to'lov usullari | [02-oop.md](docs/theory/02-oop.md) |
+| 3 | SOLID, toza kod, refaktoring | [03-solid-and-clean-code.md](docs/theory/03-solid-and-clean-code.md) |
+| 4 | Singleton, Factory, Builder, Decorator | [04-creational-and-structural-patterns.md](docs/theory/04-creational-and-structural-patterns.md) |
+| 5 | Observer, Strategy, Command | [05-behavioral-patterns.md](docs/theory/05-behavioral-patterns.md) |
+| 6–15 | Reja bo'yicha | [roadmap.md](docs/roadmap.md#15-qadam) |
